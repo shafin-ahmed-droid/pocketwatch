@@ -1,0 +1,3 @@
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-keep class com.pocketwatch.app.core.network.** { *; }
+-keep class com.pocketwatch.app.core.backup.** { *; }

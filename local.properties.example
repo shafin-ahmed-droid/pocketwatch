@@ -1,0 +1,12 @@
+# Copy this file to local.properties and fill in your credentials.
+# Never commit local.properties to version control.
+
+# TMDB v3 API Key (https://developer.themoviedb.org/docs)
+TMDB_API_KEY=
+
+# Optional Google Books API Key (https://developers.google.com/books)
+GOOGLE_BOOKS_API_KEY=
+
+# Backend proxy URL for IGDB (keeps Twitch Client ID & Secret off the client)
+# Example: https://your-igdb-proxy.example.com/
+IGDB_PROXY_BASE_URL=
