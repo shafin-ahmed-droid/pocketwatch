@@ -126,6 +126,8 @@ class ProfileViewModel @Inject constructor(
 
     suspend fun exportBackupJson(): String = backupManager.exportToJson()
 
+    suspend fun exportLetterboxdCsv(): String = backupManager.exportToLetterboxdCsv()
+
     fun importBackupJson(rawJson: String) {
         viewModelScope.launch {
             backupManager.importFromJson(rawJson, replaceExisting = true)

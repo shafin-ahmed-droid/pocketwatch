@@ -158,7 +158,7 @@ fun HomeScreen(
                 EmptyStateView(
                     icon = Icons.Outlined.WatchLater,
                     title = "Your archive awaits",
-                    subtitle = "Log your first film, album, book, show, or game to begin building your personal media diary.",
+                    subtitle = "Log your first film or TV show to begin building your personal cinema diary.",
                     actionLabel = "Log a Movie",
                     onActionClick = { onQuickLogCategory(MediaCategory.MOVIE) }
                 )

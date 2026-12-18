@@ -21,11 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Album
-import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -56,9 +53,6 @@ import java.util.Locale
 fun MediaCategory.icon(): ImageVector = when (this) {
     MediaCategory.MOVIE -> Icons.Outlined.Movie
     MediaCategory.TV_SHOW -> Icons.Outlined.Tv
-    MediaCategory.MUSIC_ALBUM -> Icons.Outlined.Album
-    MediaCategory.BOOK -> Icons.Outlined.Book
-    MediaCategory.VIDEO_GAME -> Icons.Outlined.SportsEsports
 }
 
 @Composable

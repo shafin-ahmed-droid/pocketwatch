@@ -6,63 +6,21 @@ enum class MediaCategory(
     val aspectRatio: Float
 ) {
     MOVIE("Movies", "Movie", 2f / 3f),
-    TV_SHOW("TV Shows", "TV Show", 2f / 3f),
-    MUSIC_ALBUM("Music", "Music Album", 1f),
-    BOOK("Books", "Book", 2f / 3f),
-    VIDEO_GAME("Games", "Video Game", 3f / 4f);
+    TV_SHOW("TV Shows", "TV Show", 2f / 3f);
 
-    fun availableStatuses(): List<TrackingStatus> = when (this) {
-        MOVIE, TV_SHOW -> listOf(
-            TrackingStatus.PLANNED,
-            TrackingStatus.IN_PROGRESS,
-            TrackingStatus.COMPLETED
-        )
-        MUSIC_ALBUM -> listOf(
-            TrackingStatus.PLANNED,
-            TrackingStatus.IN_PROGRESS,
-            TrackingStatus.COMPLETED
-        )
-        BOOK -> listOf(
-            TrackingStatus.PLANNED,
-            TrackingStatus.IN_PROGRESS,
-            TrackingStatus.COMPLETED
-        )
-        VIDEO_GAME -> listOf(
-            TrackingStatus.PLANNED,
-            TrackingStatus.IN_PROGRESS,
-            TrackingStatus.COMPLETED
-        )
+    fun availableStatuses(): List<TrackingStatus> = listOf(
+        TrackingStatus.PLANNED,
+        TrackingStatus.IN_PROGRESS,
+        TrackingStatus.COMPLETED
+    )
+
+    fun statusLabel(status: TrackingStatus): String = when (status) {
+        TrackingStatus.PLANNED -> "Planned"
+        TrackingStatus.IN_PROGRESS -> "Watching"
+        TrackingStatus.COMPLETED -> "Watched"
     }
 
-    fun statusLabel(status: TrackingStatus): String = when (this) {
-        MOVIE, TV_SHOW -> when (status) {
-            TrackingStatus.PLANNED -> "Planned"
-            TrackingStatus.IN_PROGRESS -> "Watching"
-            TrackingStatus.COMPLETED -> "Watched"
-        }
-        MUSIC_ALBUM -> when (status) {
-            TrackingStatus.PLANNED -> "Want to Listen"
-            TrackingStatus.IN_PROGRESS -> "Listening"
-            TrackingStatus.COMPLETED -> "Listened"
-        }
-        BOOK -> when (status) {
-            TrackingStatus.PLANNED -> "Want to Read"
-            TrackingStatus.IN_PROGRESS -> "Reading"
-            TrackingStatus.COMPLETED -> "Finished"
-        }
-        VIDEO_GAME -> when (status) {
-            TrackingStatus.PLANNED -> "Want to Play"
-            TrackingStatus.IN_PROGRESS -> "Playing"
-            TrackingStatus.COMPLETED -> "Completed"
-        }
-    }
-
-    fun actionVerbPast(): String = when (this) {
-        MOVIE, TV_SHOW -> "Watched"
-        MUSIC_ALBUM -> "Listened to"
-        BOOK -> "Finished reading"
-        VIDEO_GAME -> "Completed"
-    }
+    fun actionVerbPast(): String = "Watched"
 }
 
 enum class TrackingStatus {
@@ -73,9 +31,6 @@ enum class TrackingStatus {
 
 enum class ExternalSource {
     TMDB,
-    MUSICBRAINZ,
-    GOOGLE_BOOKS,
-    IGDB,
     MANUAL
 }
 

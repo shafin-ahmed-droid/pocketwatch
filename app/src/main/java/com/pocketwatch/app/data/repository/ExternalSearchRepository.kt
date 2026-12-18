@@ -2,11 +2,6 @@ package com.pocketwatch.app.data.repository
 
 import com.pocketwatch.app.BuildConfig
 import com.pocketwatch.app.core.datastore.UserPreferencesManager
-import com.pocketwatch.app.core.network.googlebooks.GoogleBookVolumeDto
-import com.pocketwatch.app.core.network.googlebooks.GoogleBooksApiService
-import com.pocketwatch.app.core.network.igdb.IgdbGameDto
-import com.pocketwatch.app.core.network.igdb.IgdbProxyApiService
-import com.pocketwatch.app.core.network.musicbrainz.MusicBrainzApiService
 import com.pocketwatch.app.core.network.tmdb.TmdbApiService
 import com.pocketwatch.app.domain.model.ExternalSearchResult
 import com.pocketwatch.app.domain.model.ExternalSource
@@ -14,8 +9,6 @@ import com.pocketwatch.app.domain.model.MediaCategory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.time.Instant
-import java.time.ZoneOffset
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -23,9 +16,6 @@ import javax.inject.Singleton
 @Singleton
 class ExternalSearchRepository @Inject constructor(
     private val tmdbApi: TmdbApiService,
-    private val musicBrainzApi: MusicBrainzApiService,
-    private val googleBooksApi: GoogleBooksApiService,
-    private val igdbProxyApi: IgdbProxyApiService,
     private val preferencesManager: UserPreferencesManager
 ) {
     private val searchCache = ConcurrentHashMap<String, List<ExternalSearchResult>>()
@@ -34,11 +24,6 @@ class ExternalSearchRepository @Inject constructor(
     private suspend fun resolveTmdbApiKey(): String {
         val override = preferencesManager.preferences.first().tmdbApiKeyOverride
         return override.ifBlank { BuildConfig.TMDB_API_KEY }
-    }
-
-    private suspend fun resolveIgdbProxyUrl(): String {
-        val override = preferencesManager.preferences.first().igdbProxyBaseUrlOverride
-        return override.ifBlank { BuildConfig.IGDB_PROXY_BASE_URL }.trimEnd('/')
     }
 
     suspend fun search(
@@ -57,9 +42,6 @@ class ExternalSearchRepository @Inject constructor(
             val results = when (category) {
                 MediaCategory.MOVIE -> searchMovies(trimmed)
                 MediaCategory.TV_SHOW -> searchTvShows(trimmed)
-                MediaCategory.MUSIC_ALBUM -> searchMusicAlbums(trimmed)
-                MediaCategory.BOOK -> searchBooks(trimmed)
-                MediaCategory.VIDEO_GAME -> searchGames(trimmed)
             }
             searchCache[cacheKey] = results
             results.forEach { detailCache["${it.category.name}_${it.externalId}"] = it }
@@ -79,10 +61,11 @@ class ExternalSearchRepository @Inject constructor(
         val existing = detailCache[key]
 
         runCatching {
+            val apiKey = resolveTmdbApiKey()
+            if (apiKey.isBlank()) throw IllegalStateException("TMDB API key is not configured.")
+
             val enriched = when (category) {
                 MediaCategory.MOVIE -> {
-                    val apiKey = resolveTmdbApiKey()
-                    if (apiKey.isBlank()) throw IllegalStateException("TMDB API key is not configured.")
                     val d = tmdbApi.getMovieDetails(externalId.toLong(), apiKey)
                     val director = d.credits?.crew?.firstOrNull { it.job == "Director" }?.name
                     val cast = d.credits?.cast?.take(6)?.map { it.name }.orEmpty()
@@ -103,8 +86,6 @@ class ExternalSearchRepository @Inject constructor(
                     )
                 }
                 MediaCategory.TV_SHOW -> {
-                    val apiKey = resolveTmdbApiKey()
-                    if (apiKey.isBlank()) throw IllegalStateException("TMDB API key is not configured.")
                     val d = tmdbApi.getTvDetails(externalId.toLong(), apiKey)
                     val cast = d.credits?.cast?.take(6)?.map { it.name }.orEmpty()
                     ExternalSearchResult(
@@ -123,52 +104,6 @@ class ExternalSearchRepository @Inject constructor(
                         backdropUrl = d.backdropPath?.let { "https://image.tmdb.org/t/p/w780$it" }
                     )
                 }
-                MediaCategory.MUSIC_ALBUM -> {
-                    val rg = musicBrainzApi.getReleaseGroupDetails(externalId)
-                    val firstReleaseId = rg.releases.firstOrNull()?.id
-                    val tracks = if (firstReleaseId != null) {
-                        runCatching {
-                            musicBrainzApi.getReleaseTracks(firstReleaseId)
-                                .media.flatMap { it.tracks }.map { it.title }
-                        }.getOrDefault(emptyList())
-                    } else {
-                        emptyList()
-                    }
-                    val artist = rg.artistCredit.joinToString(", ") {
-                        it.name ?: it.artist?.name.orEmpty()
-                    }.ifBlank { null }
-                    val genres = (rg.genres + rg.tags)
-                        .sortedByDescending { it.count ?: 0 }
-                        .map { it.name.replaceFirstChar { c -> c.uppercase() } }
-                        .distinct()
-                        .take(5)
-                    ExternalSearchResult(
-                        externalSource = ExternalSource.MUSICBRAINZ,
-                        externalId = rg.id,
-                        category = MediaCategory.MUSIC_ALBUM,
-                        title = rg.title,
-                        subtitleOrCreator = artist,
-                        releaseYear = rg.firstReleaseDate?.take(4)?.toIntOrNull(),
-                        releaseDate = rg.firstReleaseDate,
-                        genres = genres,
-                        trackList = tracks,
-                        posterUrl = "https://coverartarchive.org/release-group/${rg.id}/front-500"
-                    )
-                }
-                MediaCategory.BOOK -> {
-                    val apiKey = BuildConfig.GOOGLE_BOOKS_API_KEY.takeIf { it.isNotBlank() }
-                    val volume = googleBooksApi.getVolumeDetails(externalId, apiKey)
-                    volume.toSearchResult()
-                }
-                MediaCategory.VIDEO_GAME -> {
-                    val proxyUrl = resolveIgdbProxyUrl()
-                    if (proxyUrl.isBlank()) {
-                        return@runCatching existing ?: throw IllegalStateException(
-                            "IGDB proxy URL is not configured."
-                        )
-                    }
-                    igdbProxyApi.getGameDetails("$proxyUrl/games/$externalId").toSearchResult()
-                }
             }
             detailCache[key] = enriched
             enriched
@@ -181,7 +116,7 @@ class ExternalSearchRepository @Inject constructor(
         val apiKey = resolveTmdbApiKey()
         if (apiKey.isBlank()) {
             throw IllegalStateException(
-                "TMDB API key is missing. Add TMDB_API_KEY in local.properties or Settings."
+                "TMDB API key is missing. Add your free TMDB key in Settings to search movies."
             )
         }
         return tmdbApi.searchMovies(apiKey, query).results.map { m ->
@@ -203,7 +138,7 @@ class ExternalSearchRepository @Inject constructor(
         val apiKey = resolveTmdbApiKey()
         if (apiKey.isBlank()) {
             throw IllegalStateException(
-                "TMDB API key is missing. Add TMDB_API_KEY in local.properties or Settings."
+                "TMDB API key is missing. Add your free TMDB key in Settings to search TV shows."
             )
         }
         return tmdbApi.searchTvShows(apiKey, query).results.map { tv ->
@@ -219,94 +154,5 @@ class ExternalSearchRepository @Inject constructor(
                 backdropUrl = tv.backdropPath?.let { "https://image.tmdb.org/t/p/w780$it" }
             )
         }
-    }
-
-    private suspend fun searchMusicAlbums(query: String): List<ExternalSearchResult> {
-        return musicBrainzApi.searchReleaseGroups(query).releaseGroups.map { rg ->
-            val artist = rg.artistCredit.joinToString(", ") {
-                it.name ?: it.artist?.name.orEmpty()
-            }.ifBlank { null }
-            ExternalSearchResult(
-                externalSource = ExternalSource.MUSICBRAINZ,
-                externalId = rg.id,
-                category = MediaCategory.MUSIC_ALBUM,
-                title = rg.title,
-                subtitleOrCreator = artist,
-                releaseYear = rg.firstReleaseDate?.take(4)?.toIntOrNull(),
-                releaseDate = rg.firstReleaseDate,
-                genres = rg.tags.take(4).map { it.name },
-                posterUrl = "https://coverartarchive.org/release-group/${rg.id}/front-500"
-            )
-        }
-    }
-
-    private suspend fun searchBooks(query: String): List<ExternalSearchResult> {
-        val apiKey = BuildConfig.GOOGLE_BOOKS_API_KEY.takeIf { it.isNotBlank() }
-        return googleBooksApi.searchVolumes(query = query, apiKey = apiKey).items.map {
-            it.toSearchResult()
-        }
-    }
-
-    private suspend fun searchGames(query: String): List<ExternalSearchResult> {
-        val proxyUrl = resolveIgdbProxyUrl()
-        if (proxyUrl.isBlank()) {
-            throw IllegalStateException(
-                "IGDB proxy URL is not configured. Set IGDB_PROXY_BASE_URL in local.properties or Settings to keep Twitch credentials off-device."
-            )
-        }
-        return igdbProxyApi.searchGames("$proxyUrl/games/search", query).map {
-            it.toSearchResult()
-        }
-    }
-
-    private fun GoogleBookVolumeDto.toSearchResult(): ExternalSearchResult {
-        val info = volumeInfo
-        val rawCover = info.imageLinks?.large
-            ?: info.imageLinks?.medium
-            ?: info.imageLinks?.thumbnail
-            ?: info.imageLinks?.smallThumbnail
-        val httpsCover = rawCover?.replace("http://", "https://")
-        val isbn = info.industryIdentifiers
-            .firstOrNull { it.type == "ISBN_13" }?.identifier
-            ?: info.industryIdentifiers.firstOrNull()?.identifier
-
-        return ExternalSearchResult(
-            externalSource = ExternalSource.GOOGLE_BOOKS,
-            externalId = id,
-            category = MediaCategory.BOOK,
-            title = info.title,
-            subtitleOrCreator = info.authors.joinToString(", ").ifBlank { null },
-            releaseYear = info.publishedDate?.take(4)?.toIntOrNull(),
-            releaseDate = info.publishedDate,
-            description = info.description?.replace(Regex("<[^>]*>"), ""),
-            genres = info.categories,
-            pageCount = info.pageCount,
-            isbn = isbn,
-            posterUrl = httpsCover
-        )
-    }
-
-    private fun IgdbGameDto.toSearchResult(): ExternalSearchResult {
-        val year = firstReleaseDateEpochSeconds?.let { sec ->
-            Instant.ofEpochSecond(sec).atZone(ZoneOffset.UTC).year
-        }
-        val coverUrl = cover?.imageId?.let { id ->
-            "https://images.igdb.com/igdb/image/upload/t_cover_big/$id.jpg"
-        } ?: cover?.url?.let { url ->
-            if (url.startsWith("//")) "https:$url" else url
-        }
-        val developer = involvedCompanies.firstOrNull { it.developer }?.company?.name
-        return ExternalSearchResult(
-            externalSource = ExternalSource.IGDB,
-            externalId = id.toString(),
-            category = MediaCategory.VIDEO_GAME,
-            title = name,
-            subtitleOrCreator = developer,
-            releaseYear = year,
-            description = summary,
-            genres = genres.map { it.name },
-            platforms = platforms.map { it.name },
-            posterUrl = coverUrl
-        )
     }
 }

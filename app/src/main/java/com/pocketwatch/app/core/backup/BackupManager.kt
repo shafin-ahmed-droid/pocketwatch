@@ -16,6 +16,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -191,6 +195,59 @@ class BackupManager @Inject constructor(
             mediaTagRefs = tagRefs
         )
         prettyJson.encodeToString(payload)
+    }
+
+    /**
+     * Exports watched/logged entries in Letterboxd's official CSV import format:
+     * Title,Year,Directors,WatchedDate,Rating10,Rewatch,Tags,Review
+     */
+    suspend fun exportToLetterboxdCsv(): String = withContext(Dispatchers.IO) {
+        val media = database.mediaDao().getAllMediaOnce()
+        val logsByMedia = database.consumptionLogDao().getAllLogsOnce().groupBy { it.mediaItemId }
+        val tagsById = database.tagDao().getAllTagsOnce().associateBy { it.id }
+        val tagRefsByMedia = database.tagDao().getAllTagCrossRefsOnce().groupBy { it.mediaItemId }
+        val dateFormatter = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneId.systemDefault())
+
+        val sb = StringBuilder()
+        sb.appendLine("Title,Year,Directors,WatchedDate,Rating10,Rewatch,Tags,Review")
+
+        for (item in media) {
+            val itemLogs = logsByMedia[item.id].orEmpty().sortedByDescending { it.consumedAt }
+            val latestLog = itemLogs.firstOrNull()
+            val watchedDate = latestLog?.consumedAt?.let {
+                dateFormatter.format(Instant.ofEpochMilli(it))
+            } ?: dateFormatter.format(Instant.ofEpochMilli(item.addedAt))
+            val rating10 = item.personalRating?.let {
+                if (it % 1f == 0f) it.toInt().toString() else String.format(Locale.US, "%.1f", it)
+            }.orEmpty()
+            val rewatch = if (itemLogs.size > 1 || latestLog?.isReexperience == true) "true" else "false"
+            val tags = tagRefsByMedia[item.id].orEmpty()
+                .mapNotNull { ref -> tagsById[ref.tagId]?.name }
+                .joinToString(", ")
+
+            sb.appendLine(
+                listOf(
+                    csvEscape(item.title),
+                    item.releaseYear?.toString().orEmpty(),
+                    csvEscape(item.subtitleOrCreator.orEmpty()),
+                    watchedDate,
+                    rating10,
+                    rewatch,
+                    csvEscape(tags),
+                    csvEscape(item.personalReview.orEmpty())
+                ).joinToString(",")
+            )
+        }
+        sb.toString()
+    }
+
+    private fun csvEscape(value: String): String {
+        val needsQuotes = value.contains(',') || value.contains('"') || value.contains('\n') || value.contains('\r')
+        return if (needsQuotes) {
+            "\"${value.replace("\"", "\"\"")}\""
+        } else {
+            value
+        }
     }
 
     suspend fun importFromJson(rawJson: String, replaceExisting: Boolean = true): Result<Int> =

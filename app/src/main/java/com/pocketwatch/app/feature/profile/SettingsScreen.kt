@@ -73,9 +73,6 @@ fun SettingsScreen(
     var tmdbKeyInput by remember(state.preferences.tmdbApiKeyOverride) {
         mutableStateOf(state.preferences.tmdbApiKeyOverride)
     }
-    var igdbUrlInput by remember(state.preferences.igdbProxyBaseUrlOverride) {
-        mutableStateOf(state.preferences.igdbProxyBaseUrlOverride)
-    }
 
     LaunchedEffect(state.statusMessage) {
         state.statusMessage?.let { msg ->
@@ -98,6 +95,25 @@ fun SettingsScreen(
                     viewModel.setStatusMessage("Archive exported to JSON.")
                 }.onFailure { err ->
                     viewModel.setStatusMessage("Export failed: ${err.localizedMessage}")
+                }
+            }
+        }
+    }
+
+    val exportCsvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                runCatching {
+                    val csv = viewModel.exportLetterboxdCsv()
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(csv.toByteArray(Charsets.UTF_8))
+                    }
+                }.onSuccess {
+                    viewModel.setStatusMessage("Exported Letterboxd-compatible CSV.")
+                }.onFailure { err ->
+                    viewModel.setStatusMessage("CSV export failed: ${err.localizedMessage}")
                 }
             }
         }
@@ -278,7 +294,7 @@ fun SettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionHeader(title = "Data Ownership & Backup")
                     Text(
-                        text = "Export your entire archive, reviews, private notes, collections, and external IDs to JSON.",
+                        text = "Export your full archive to JSON for backup, or export a Letterboxd-compatible CSV.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -298,6 +314,13 @@ fun SettingsScreen(
                             Text("Import JSON")
                         }
                     }
+                    OutlinedButton(
+                        onClick = { exportCsvLauncher.launch("pocketwatch-letterboxd.csv") },
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Export Letterboxd CSV")
+                    }
                 }
             }
 
@@ -306,9 +329,9 @@ fun SettingsScreen(
             // External API Credentials Configuration
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionHeader(title = "External API Configuration")
+                    SectionHeader(title = "TMDB API Configuration")
                     Text(
-                        text = "Configure your TMDB API key or IGDB backend proxy URL here (or via local.properties at build time). Secrets are never hardcoded.",
+                        text = "Enter your free TMDB v3 API key from themoviedb.org/settings/api to search movies and TV shows.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -319,18 +342,11 @@ fun SettingsScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
-                        value = igdbUrlInput,
-                        onValueChange = { igdbUrlInput = it },
-                        label = { Text("IGDB Proxy Base URL") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                     OutlinedButton(
-                        onClick = { viewModel.saveApiConfig(tmdbKeyInput, igdbUrlInput) },
+                        onClick = { viewModel.saveApiConfig(tmdbKeyInput, "") },
                         shape = MaterialTheme.shapes.small
                     ) {
-                        Text("Save API Configuration")
+                        Text("Save API Key")
                     }
                 }
             }

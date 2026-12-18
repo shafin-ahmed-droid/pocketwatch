@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -78,9 +77,6 @@ fun InsightsScreen(
         if (summary == null || (
                 summary.totalMoviesWatched == 0 &&
                     summary.totalTvLogged == 0 &&
-                    summary.totalAlbumsLogged == 0 &&
-                    summary.totalBooksCompleted == 0 &&
-                    summary.totalGamesCompleted == 0 &&
                     summary.totalConsumedInPeriod == 0
                 )
         ) {
@@ -88,7 +84,7 @@ fun InsightsScreen(
                 EmptyStateView(
                     icon = Icons.Outlined.Insights,
                     title = "No statistics yet",
-                    subtitle = "Log movies, shows, albums, books, or games to see your yearly and monthly patterns."
+                    subtitle = "Log movies or TV shows to see your yearly and monthly patterns."
                 )
             }
         } else {
@@ -169,9 +165,6 @@ fun InsightsScreen(
                         SectionHeader(title = "Archive Totals")
                         CategoryCountRow("Movies Watched", summary.totalMoviesWatched)
                         CategoryCountRow("TV Shows Logged", summary.totalTvLogged)
-                        CategoryCountRow("Albums Logged", summary.totalAlbumsLogged)
-                        CategoryCountRow("Books Completed", summary.totalBooksCompleted)
-                        CategoryCountRow("Games Completed", summary.totalGamesCompleted)
                     }
                 }
             }
@@ -195,7 +188,7 @@ fun InsightsScreen(
             }
 
             // Genre Statistics
-            if (summary.topWatchedGenres.isNotEmpty() || summary.topMusicGenres.isNotEmpty()) {
+            if (summary.topWatchedGenres.isNotEmpty()) {
                 item {
                     Surface(
                         shape = MaterialTheme.shapes.medium,
@@ -208,17 +201,8 @@ fun InsightsScreen(
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            if (summary.topWatchedGenres.isNotEmpty()) {
-                                SectionHeader(title = "Top Film & TV Genres")
-                                GenreBars(summary.topWatchedGenres)
-                            }
-                            if (summary.topMusicGenres.isNotEmpty()) {
-                                if (summary.topWatchedGenres.isNotEmpty()) {
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outline, thickness = 0.5.dp)
-                                }
-                                SectionHeader(title = "Top Music Genres")
-                                GenreBars(summary.topMusicGenres)
-                            }
+                            SectionHeader(title = "Top Genres")
+                            GenreBars(summary.topWatchedGenres)
                         }
                     }
                 }
@@ -234,29 +218,11 @@ fun InsightsScreen(
                     )
                 }
             }
-            if (summary.highestRatedAlbums.isNotEmpty()) {
+            if (summary.highestRatedTvShows.isNotEmpty()) {
                 item {
                     HighlightsRow(
-                        title = "Highest-Rated Albums",
-                        items = summary.highestRatedAlbums,
-                        onOpenMediaDetail = onOpenMediaDetail
-                    )
-                }
-            }
-            if (summary.favoriteBooks.isNotEmpty()) {
-                item {
-                    HighlightsRow(
-                        title = "Favorite Books",
-                        items = summary.favoriteBooks,
-                        onOpenMediaDetail = onOpenMediaDetail
-                    )
-                }
-            }
-            if (summary.favoriteGames.isNotEmpty()) {
-                item {
-                    HighlightsRow(
-                        title = "Favorite Games",
-                        items = summary.favoriteGames,
+                        title = "Highest-Rated TV Shows",
+                        items = summary.highestRatedTvShows,
                         onOpenMediaDetail = onOpenMediaDetail
                     )
                 }

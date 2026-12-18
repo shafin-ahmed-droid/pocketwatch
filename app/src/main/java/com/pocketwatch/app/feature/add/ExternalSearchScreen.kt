@@ -300,9 +300,4 @@ private fun ExternalSearchResultRow(
     }
 }
 
-private fun providerLabel(category: MediaCategory): String = when (category) {
-    MediaCategory.MOVIE, MediaCategory.TV_SHOW -> "TMDB"
-    MediaCategory.MUSIC_ALBUM -> "MusicBrainz"
-    MediaCategory.BOOK -> "Google Books"
-    MediaCategory.VIDEO_GAME -> "IGDB"
-}
+private fun providerLabel(category: MediaCategory): String = "TMDB"

@@ -387,37 +387,6 @@ fun MediaDetailScreen(
                     }
                 }
 
-                // Reading progress for books
-                if (item.category == MediaCategory.BOOK && item.readingProgressPages != null) {
-                    item {
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = "Reading Progress",
-                                    style = MaterialTheme.typography.labelLarge
-                                )
-                                val progressText = item.pageCount?.let {
-                                    "${item.readingProgressPages} / $it pages"
-                                } ?: "${item.readingProgressPages} pages"
-                                Text(
-                                    text = progressText,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                    }
-                }
-
                 // Personal Review
                 item.personalReview?.takeIf { it.isNotBlank() }?.let { review ->
                     item {
@@ -679,15 +648,6 @@ private fun EditPersonalDetailsDialog(
                     valueRange = 0f..10f,
                     steps = 19
                 )
-                if (item.category == MediaCategory.BOOK) {
-                    OutlinedTextField(
-                        value = pages,
-                        onValueChange = { pages = it },
-                        label = { Text("Pages Read") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true
-                    )
-                }
                 OutlinedTextField(
                     value = review,
                     onValueChange = { review = it },

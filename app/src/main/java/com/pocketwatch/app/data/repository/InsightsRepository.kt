@@ -24,30 +24,18 @@ data class GenreStat(
     val count: Int
 )
 
-data class CategoryCount(
-    val category: MediaCategory,
-    val count: Int
-)
-
 data class InsightsSummary(
     val selectedYear: Int,
     val availableYears: List<Int>,
     val totalMoviesWatched: Int,
     val totalTvLogged: Int,
-    val totalAlbumsLogged: Int,
-    val totalBooksCompleted: Int,
-    val totalGamesCompleted: Int,
     val totalConsumedInPeriod: Int,
     val averageRating: Float?,
     val mostActiveMonthLabel: String?,
     val monthlyActivity: List<MonthlyActivityPoint>,
     val topWatchedGenres: List<GenreStat>,
-    val topMusicGenres: List<GenreStat>,
-    val favoriteCategories: List<CategoryCount>,
     val highestRatedMovies: List<MediaItem>,
-    val highestRatedAlbums: List<MediaItem>,
-    val favoriteBooks: List<MediaItem>,
-    val favoriteGames: List<MediaItem>
+    val highestRatedTvShows: List<MediaItem>
 )
 
 @Singleton
@@ -108,28 +96,13 @@ class InsightsRepository @Inject constructor(
             val avgRating = if (ratings.isNotEmpty()) ratings.average().toFloat() else null
 
             val watchedGenres = items
-                .filter { it.category == MediaCategory.MOVIE || it.category == MediaCategory.TV_SHOW }
                 .flatMap { it.genres }
                 .groupingBy { it }
                 .eachCount()
                 .entries
                 .sortedByDescending { it.value }
-                .take(6)
+                .take(8)
                 .map { GenreStat(it.key, it.value) }
-
-            val musicGenres = items
-                .filter { it.category == MediaCategory.MUSIC_ALBUM }
-                .flatMap { it.genres }
-                .groupingBy { it }
-                .eachCount()
-                .entries
-                .sortedByDescending { it.value }
-                .take(6)
-                .map { GenreStat(it.key, it.value) }
-
-            val categoryCounts = MediaCategory.entries.map { cat ->
-                CategoryCount(cat, items.count { it.category == cat })
-            }.sortedByDescending { it.count }
 
             InsightsSummary(
                 selectedYear = selectedYear,
@@ -138,36 +111,19 @@ class InsightsRepository @Inject constructor(
                     it.category == MediaCategory.MOVIE && it.trackingStatus == TrackingStatus.COMPLETED
                 },
                 totalTvLogged = items.count { it.category == MediaCategory.TV_SHOW },
-                totalAlbumsLogged = items.count { it.category == MediaCategory.MUSIC_ALBUM },
-                totalBooksCompleted = items.count {
-                    it.category == MediaCategory.BOOK && it.trackingStatus == TrackingStatus.COMPLETED
-                },
-                totalGamesCompleted = items.count {
-                    it.category == MediaCategory.VIDEO_GAME && it.trackingStatus == TrackingStatus.COMPLETED
-                },
                 totalConsumedInPeriod = logsInPeriod.size,
                 averageRating = avgRating,
                 mostActiveMonthLabel = mostActivePoint?.label,
                 monthlyActivity = monthlyPoints,
                 topWatchedGenres = watchedGenres,
-                topMusicGenres = musicGenres,
-                favoriteCategories = categoryCounts,
                 highestRatedMovies = items
                     .filter { it.category == MediaCategory.MOVIE && it.personalRating != null }
                     .sortedByDescending { it.personalRating }
-                    .take(5),
-                highestRatedAlbums = items
-                    .filter { it.category == MediaCategory.MUSIC_ALBUM && it.personalRating != null }
+                    .take(6),
+                highestRatedTvShows = items
+                    .filter { it.category == MediaCategory.TV_SHOW && it.personalRating != null }
                     .sortedByDescending { it.personalRating }
-                    .take(5),
-                favoriteBooks = items
-                    .filter { it.category == MediaCategory.BOOK && (it.isFavorite || it.personalRating != null) }
-                    .sortedByDescending { it.personalRating ?: 0f }
-                    .take(5),
-                favoriteGames = items
-                    .filter { it.category == MediaCategory.VIDEO_GAME && (it.isFavorite || it.personalRating != null) }
-                    .sortedByDescending { it.personalRating ?: 0f }
-                    .take(5)
+                    .take(6)
             )
         }
     }

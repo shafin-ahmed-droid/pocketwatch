@@ -8,14 +8,12 @@ import org.junit.Test
 class MediaCategoryTest {
 
     @Test
-    fun statusLabelsMatchCategorySemantics() {
+    fun statusLabelsMatchCinemaSemantics() {
+        assertEquals(2, MediaCategory.entries.size)
+        assertEquals("Planned", MediaCategory.MOVIE.statusLabel(TrackingStatus.PLANNED))
+        assertEquals("Watching", MediaCategory.MOVIE.statusLabel(TrackingStatus.IN_PROGRESS))
         assertEquals("Watched", MediaCategory.MOVIE.statusLabel(TrackingStatus.COMPLETED))
         assertEquals("Watching", MediaCategory.TV_SHOW.statusLabel(TrackingStatus.IN_PROGRESS))
-        assertEquals("Listened", MediaCategory.MUSIC_ALBUM.statusLabel(TrackingStatus.COMPLETED))
-        assertEquals("Want to Listen", MediaCategory.MUSIC_ALBUM.statusLabel(TrackingStatus.PLANNED))
-        assertEquals("Reading", MediaCategory.BOOK.statusLabel(TrackingStatus.IN_PROGRESS))
-        assertEquals("Finished", MediaCategory.BOOK.statusLabel(TrackingStatus.COMPLETED))
-        assertEquals("Playing", MediaCategory.VIDEO_GAME.statusLabel(TrackingStatus.IN_PROGRESS))
-        assertEquals("Completed", MediaCategory.VIDEO_GAME.statusLabel(TrackingStatus.COMPLETED))
+        assertEquals("Watched", MediaCategory.TV_SHOW.statusLabel(TrackingStatus.COMPLETED))
     }
 }

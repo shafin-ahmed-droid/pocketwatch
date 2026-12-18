@@ -316,21 +316,6 @@ fun LogMediaScreen(
                 )
             }
 
-            // Reading Progress for Books
-            if (category == MediaCategory.BOOK) {
-                OutlinedTextField(
-                    value = state.readingProgressPages,
-                    onValueChange = viewModel::updateReadingProgress,
-                    label = {
-                        val total = selected?.pageCount?.let { " (of $it pages)" } ?: ""
-                        Text("Pages read$total")
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
             // Review
             OutlinedTextField(
                 value = state.review,
