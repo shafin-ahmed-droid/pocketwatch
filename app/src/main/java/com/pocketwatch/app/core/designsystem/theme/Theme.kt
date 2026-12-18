@@ -11,10 +11,10 @@ import androidx.compose.ui.unit.dp
 import com.pocketwatch.app.domain.model.ThemeMode
 
 private val DarkColorScheme = darkColorScheme(
-    primary = BrassAmber,
+    primary = BrushedSilver,
     onPrimary = ObsidianBackground,
-    primaryContainer = BrassAmberSoft,
-    onPrimaryContainer = BrassAmber,
+    primaryContainer = SilverTintSoft,
+    onPrimaryContainer = BrushedSilver,
     secondary = WarmOffWhite,
     onSecondary = ObsidianBackground,
     secondaryContainer = CharcoalElevated,
@@ -36,10 +36,10 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = BrassDark,
+    primary = SilverDark,
     onPrimary = PaperBackground,
-    primaryContainer = BrassAmberSoft,
-    onPrimaryContainer = BrassDark,
+    primaryContainer = SilverTintSoft,
+    onPrimaryContainer = SilverDark,
     secondary = InkPrimary,
     onSecondary = PaperBackground,
     secondaryContainer = PaperElevated,

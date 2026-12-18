@@ -62,6 +62,7 @@ fun ExternalSearchScreen(
     onNavigateBack: () -> Unit,
     onSelectResult: (ExternalSearchResult) -> Unit,
     onCreateManualEntry: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: AddViewModel = hiltViewModel()
 ) {
     val state by viewModel.searchState.collectAsStateWithLifecycle()
@@ -183,6 +184,17 @@ fun ExternalSearchScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(20.dp))
+                        if (state.errorMessage?.contains("API key", ignoreCase = true) == true ||
+                            state.errorMessage?.contains("proxy", ignoreCase = true) == true
+                        ) {
+                            OutlinedButton(
+                                onClick = onOpenSettings,
+                                shape = MaterialTheme.shapes.small
+                            ) {
+                                Text("Configure in Settings")
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                        }
                         OutlinedButton(
                             onClick = onCreateManualEntry,
                             shape = MaterialTheme.shapes.small

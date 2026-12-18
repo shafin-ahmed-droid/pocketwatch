@@ -410,6 +410,9 @@ private fun PocketwatchNavHost(
                 },
                 onCreateManualEntry = {
                     navController.navigate(Routes.logMedia(category, null, manual = true))
+                },
+                onOpenSettings = {
+                    navController.navigate(Routes.SETTINGS)
                 }
             )
         }
